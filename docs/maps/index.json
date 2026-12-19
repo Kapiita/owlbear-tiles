@@ -1,0 +1,12 @@
+{
+ "maps": [
+  {
+   "slug": "shono-color-165m",
+   "name": "Shono Color 165m",
+   "tileMetres": 165.0,
+   "cols": 2,
+   "rows": 2,
+   "tileCount": 4
+  }
+ ]
+}

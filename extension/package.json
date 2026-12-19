@@ -1,0 +1,8 @@
+{
+  "name": "owlbear-tile-placer",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": { "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=../docs/app.js" },
+  "dependencies": { "@owlbear-rodeo/sdk": "3.1.0" },
+  "devDependencies": { "esbuild": "^0.24.0" }
+}

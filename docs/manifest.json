@@ -1,0 +1,13 @@
+{
+  "name": "Tile Placer",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "Places map tiles from hosted tile sets onto the scene at the right scale.",
+  "action": {
+    "title": "Tile Placer",
+    "icon": "https://kapiita.github.io/owlbear-tiles/icon.svg",
+    "popover": "https://kapiita.github.io/owlbear-tiles/index.html",
+    "height": 330,
+    "width": 340
+  }
+}

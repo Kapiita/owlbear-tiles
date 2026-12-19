@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Tile Placer</title>
+<style>
+ body{font:14px system-ui,sans-serif;margin:12px;background:#222430;color:#eee}
+ label{display:block;margin:8px 0 2px;opacity:.8} select,input,button{font:inherit;padding:6px;border-radius:6px;border:1px solid #555;background:#333646;color:#eee}
+ select{width:100%} input[type=number]{width:60px} .row{display:flex;gap:8px;align-items:center}
+ button{cursor:pointer;margin-top:10px} button:disabled{opacity:.5} #place{background:#7c5cff;border-color:#7c5cff}
+ #info,#status{margin-top:8px;font-size:12px;opacity:.85}
+</style></head><body>
+<label for="map">Map</label><select id="map"></select>
+<label>Columns (x) from / to</label><div class="row"><input id="cmin" type="number"><input id="cmax" type="number"></div>
+<label>Rows (y) from / to</label><div class="row"><input id="rmin" type="number"><input id="rmax" type="number"></div>
+<label for="where">Place at</label>
+<select id="where"><option value="origin">Scene top-left (0,0)</option><option value="view">Centre of my view</option></select>
+<div id="info"></div>
+<div class="row"><button id="place">Place tiles</button><button id="remove">Remove tiles</button></div>
+<div id="status"></div>
+<script src="app.js"></script>
+</body></html>

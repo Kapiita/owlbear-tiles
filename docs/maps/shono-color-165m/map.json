@@ -1,0 +1,49 @@
+{
+ "name": "Shono Color 165m",
+ "slug": "shono-color-165m",
+ "tileMetres": 165.0,
+ "cols": 2,
+ "rows": 2,
+ "tiles": [
+  {
+   "x": 1,
+   "y": 1,
+   "file": "1_1.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 15.151515,
+   "bytes": 1045112
+  },
+  {
+   "x": 2,
+   "y": 1,
+   "file": "2_1.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 15.151515,
+   "bytes": 880896
+  },
+  {
+   "x": 1,
+   "y": 2,
+   "file": "1_2.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 15.151515,
+   "bytes": 1015242
+  },
+  {
+   "x": 2,
+   "y": 2,
+   "file": "2_2.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 15.151515,
+   "bytes": 1225508
+  }
+ ]
+}
