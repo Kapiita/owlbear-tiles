@@ -1,0 +1,169 @@
+{
+ "name": "Kameyama Color 150m",
+ "slug": "kameyama-color-150m",
+ "tileMetres": 150.0,
+ "cols": 4,
+ "rows": 4,
+ "tiles": [
+  {
+   "x": 1,
+   "y": 1,
+   "file": "1_1.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 1079375
+  },
+  {
+   "x": 2,
+   "y": 1,
+   "file": "2_1.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 900890
+  },
+  {
+   "x": 3,
+   "y": 1,
+   "file": "3_1.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 682062
+  },
+  {
+   "x": 4,
+   "y": 1,
+   "file": "4_1.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 495232
+  },
+  {
+   "x": 1,
+   "y": 2,
+   "file": "1_2.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 1057581
+  },
+  {
+   "x": 2,
+   "y": 2,
+   "file": "2_2.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 1002250
+  },
+  {
+   "x": 3,
+   "y": 2,
+   "file": "3_2.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 918436
+  },
+  {
+   "x": 4,
+   "y": 2,
+   "file": "4_2.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 798172
+  },
+  {
+   "x": 1,
+   "y": 3,
+   "file": "1_3.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 1399412
+  },
+  {
+   "x": 2,
+   "y": 3,
+   "file": "2_3.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 1002897
+  },
+  {
+   "x": 3,
+   "y": 3,
+   "file": "3_3.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 1089238
+  },
+  {
+   "x": 4,
+   "y": 3,
+   "file": "4_3.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 532613
+  },
+  {
+   "x": 1,
+   "y": 4,
+   "file": "1_4.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 1353810
+  },
+  {
+   "x": 2,
+   "y": 4,
+   "file": "2_4.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 868635
+  },
+  {
+   "x": 3,
+   "y": 4,
+   "file": "3_4.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 1007514
+  },
+  {
+   "x": 4,
+   "y": 4,
+   "file": "4_4.jpg",
+   "w": 2500,
+   "h": 2500,
+   "mime": "image/jpeg",
+   "dpi": 16.666667,
+   "bytes": 750658
+  }
+ ]
+}

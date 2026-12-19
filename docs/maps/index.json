@@ -7,6 +7,14 @@
    "cols": 2,
    "rows": 2,
    "tileCount": 4
+  },
+  {
+   "slug": "kameyama-color-150m",
+   "name": "Kameyama Color 150m",
+   "tileMetres": 150.0,
+   "cols": 4,
+   "rows": 4,
+   "tileCount": 16
   }
  ]
 }
