@@ -1,5 +1,5 @@
 import OBR, { buildShape } from "@owlbear-rodeo/sdk";
-import { TOOL, MODE, KEY, getBuilding, buildItems, mapGeometry, rot, addInBatches } from "./core.js";
+import { TOOL, MODE, KEY, getBuilding, buildItems, mapGeometry, rot, addInBatches, getLast } from "./core.js";
 
 // Runs all the time (background page). Provides the toolbar tool that shows a dimmed preview of the
 // chosen building on the mouse and places it on click. Keys: Q/E turn 5 degrees (Shift: 1), Esc cancels.
@@ -16,7 +16,10 @@ const modeIcon = { icon: url, label: "Place interior", filter: { activeTools: [T
 async function leave() { try { await OBR.tool.activateTool(MOVE_TOOL); } catch {} }
 
 async function start(ctx) {
-  const value = ctx.metadata?.building;
+  let meta = ctx.metadata || {};
+  if (!meta.building) { try { meta = (await OBR.tool.getMetadata(TOOL)) || {}; } catch {} }
+  if (!meta.building) meta = getLast();
+  const value = meta.building;
   if (!value) {
     await OBR.notification.show("Pick a building in the Interior Placer panel and press 'Place with mouse'.", "WARNING");
     return leave();
@@ -34,7 +37,7 @@ async function start(ctx) {
     const veil = buildShape().width(geo.w).height(geo.h).shapeType("RECTANGLE")
       .fillColor("#6b6f80").fillOpacity(0.5).strokeColor("#ffffff").strokeOpacity(0.9).strokeWidth(4)
       .layer("POPOVER").disableHit(true).name("preview").build();
-    st = { data, folder, dpi, geo, instance, deg: 0, snap: ctx.metadata.snap !== false, pointer: null, img, veilId: veil.id, ids: [img.id, veil.id] };
+    st = { data, folder, dpi, geo, instance, deg: 0, snap: meta.snap !== false, pointer: null, img, veilId: veil.id, ids: [img.id, veil.id] };
     await OBR.scene.local.addItems([img, veil]);
     OBR.notification.show("Move the mouse and click to place. Q/E turns, Esc cancels.", "DEFAULT");
   } catch (e) {
