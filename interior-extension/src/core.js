@@ -120,3 +120,12 @@ export async function addInBatches(OBR, items, onProgress, size = 50) {
     onProgress?.(Math.min(i + size, items.length), items.length);
   }
 }
+
+// Owlbear rejects with plain objects ({ error: { name, message } }), so show something readable.
+export function errText(e) {
+  if (!e) return "unknown error";
+  if (typeof e === "string") return e;
+  if (e.message) return e.message;
+  if (e.error) return [e.error.name, e.error.message].filter(Boolean).join(": ") || JSON.stringify(e.error);
+  try { return JSON.stringify(e); } catch { return String(e); }
+}
