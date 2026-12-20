@@ -8,7 +8,10 @@ const base = new URL("./", location.href);
 let st = null; // active preview state
 let busy = false;
 
-const icon = { icon: new URL("tool.svg", base).href, label: "Place interior", filter: { roles: ["GM"] } };
+const url = new URL("tool.svg", base).href;
+const toolIcon = { icon: url, label: "Place interior", filter: { roles: ["GM"] } };
+// a mode only belongs to (and is only shown for) the tool named in its filter
+const modeIcon = { icon: url, label: "Place interior", filter: { activeTools: [TOOL], roles: ["GM"] } };
 
 async function leave() { try { await OBR.tool.activateTool(MOVE_TOOL); } catch {} }
 
@@ -82,10 +85,11 @@ async function placeNow() {
 }
 
 OBR.onReady(async () => {
-  await OBR.tool.create({ id: TOOL, icons: [icon], defaultMode: MODE });
+  console.log("Interior Placer background started");
+  await OBR.tool.create({ id: TOOL, icons: [toolIcon], defaultMode: MODE });
   await OBR.tool.createMode({
     id: MODE,
-    icons: [icon],
+    icons: [modeIcon],
     cursors: [{ cursor: "crosshair" }],
     onActivate: (ctx) => start(ctx),
     onDeactivate: () => stop(),
