@@ -1,0 +1,104 @@
+import OBR, { buildShape } from "@owlbear-rodeo/sdk";
+import { TOOL, MODE, KEY, getBuilding, buildItems, mapGeometry, rot, addInBatches } from "./core.js";
+
+// Runs all the time (background page). Provides the toolbar tool that shows a dimmed preview of the
+// chosen building on the mouse and places it on click. Keys: Q/E turn 5 degrees (Shift: 1), Esc cancels.
+const MOVE_TOOL = "rodeo.owlbear.tool/move";
+const base = new URL("./", location.href);
+let st = null; // active preview state
+let busy = false;
+
+const icon = { icon: new URL("tool.svg", base).href, label: "Place interior", filter: { roles: ["GM"] } };
+
+async function leave() { try { await OBR.tool.activateTool(MOVE_TOOL); } catch {} }
+
+async function start(ctx) {
+  const value = ctx.metadata?.building;
+  if (!value) {
+    await OBR.notification.show("Pick a building in the Interior Placer panel and press 'Place with mouse'.", "WARNING");
+    return leave();
+  }
+  try {
+    const { data, folder } = await getBuilding(value);
+    const dpi = await OBR.scene.grid.getDpi();
+    const instance = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const { items, anchorId } = await buildItems(data, folder, { x: 0, y: 0 }, 0, dpi, instance);
+    const anchor = items.find((i) => i.id === anchorId);
+    if (!anchor) throw new Error("This building has no map image.");
+    const geo = mapGeometry(anchor, dpi);
+    // preview = the map image plus a grey veil with an outline on top of it
+    const img = { ...anchor, id: crypto.randomUUID(), layer: "POPOVER", locked: false, disableHit: true, name: "preview", metadata: {} };
+    const veil = buildShape().width(geo.w).height(geo.h).shapeType("RECTANGLE")
+      .fillColor("#6b6f80").fillOpacity(0.5).strokeColor("#ffffff").strokeOpacity(0.9).strokeWidth(4)
+      .layer("POPOVER").disableHit(true).name("preview").build();
+    st = { data, folder, dpi, geo, instance, deg: 0, snap: ctx.metadata.snap !== false, pointer: null, img, veilId: veil.id, ids: [img.id, veil.id] };
+    await OBR.scene.local.addItems([img, veil]);
+    OBR.notification.show("Move the mouse and click to place. Q/E turns, Esc cancels.", "DEFAULT");
+  } catch (e) {
+    st = null;
+    await OBR.notification.show("Interior Placer: " + (e?.message || e), "ERROR");
+    leave();
+  }
+}
+
+async function stop() {
+  const ids = st?.ids; st = null;
+  if (ids) try { await OBR.scene.local.deleteItems(ids); } catch {}
+}
+
+async function topLeft() {
+  const c = st.geo.centre;
+  const off = rot(c, st.deg);
+  let T = { x: st.pointer.x - off.x, y: st.pointer.y - off.y };
+  if (st.snap) T = await OBR.scene.grid.snapPosition(T, 1, true, false);
+  return T;
+}
+
+async function refresh() {
+  if (!st || !st.pointer) return;
+  const s = st, T = await topLeft();
+  const off = rot(s.geo.tl, s.deg);
+  await OBR.scene.local.updateItems(s.ids, (drafts) => {
+    for (const d of drafts) {
+      d.rotation = s.deg;
+      d.position = d.id === s.veilId ? { x: T.x + off.x, y: T.y + off.y } : T;
+    }
+  });
+  s.T = T;
+}
+
+async function placeNow() {
+  if (!st || !st.T || busy) return;
+  busy = true;
+  const s = st;
+  try {
+    const { items, anchorId } = await buildItems(s.data, s.folder, s.T, s.deg, s.dpi, s.instance);
+    await addInBatches(OBR, items);
+    await OBR.player.select([anchorId]);
+    await OBR.notification.show(`Placed "${s.data.name}" (${items.length} items).`, "SUCCESS");
+    await leave();
+  } catch (e) { OBR.notification.show("Interior Placer: " + (e?.message || e), "ERROR"); }
+  busy = false;
+}
+
+OBR.onReady(async () => {
+  await OBR.tool.create({ id: TOOL, icons: [icon], defaultMode: MODE });
+  await OBR.tool.createMode({
+    id: MODE,
+    icons: [icon],
+    cursors: [{ cursor: "crosshair" }],
+    onActivate: (ctx) => start(ctx),
+    onDeactivate: () => stop(),
+    onToolMove: (ctx, e) => { if (st) { st.pointer = e.pointerPosition; refresh(); } },
+    onToolClick: async (ctx, e) => { if (st) { st.pointer = e.pointerPosition; await refresh(); await placeNow(); } return false; },
+    onKeyDown: (ctx, e) => {
+      if (!st) return;
+      if (e.code === "Escape") return leave();
+      const step = e.shiftKey ? 1 : 5;
+      if (e.code === "KeyQ") st.deg = (st.deg - step + 360) % 360;
+      else if (e.code === "KeyE") st.deg = (st.deg + step) % 360;
+      else return;
+      refresh();
+    },
+  });
+});

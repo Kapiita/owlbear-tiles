@@ -1,0 +1,14 @@
+{
+ "format": "interior-placer/2",
+ "name": "Samurai building",
+ "slug": "samurai-building",
+ "sourceDpi": 150,
+ "map": {
+  "file": "map.png",
+  "width": 2633,
+  "height": 946,
+  "mime": "image/png",
+  "dpi": 150
+ },
+ "items": []
+}
