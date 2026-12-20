@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>Interior Placer</title>
+<style>
+ body{font:14px system-ui,sans-serif;margin:12px;background:#222430;color:#eee}
+ label{display:block;margin:8px 0 2px;opacity:.8} select,input,button,textarea{font:inherit;padding:6px;border-radius:6px;border:1px solid #555;background:#333646;color:#eee}
+ select,input[type=text],textarea{width:100%;box-sizing:border-box} .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+ button{cursor:pointer;margin-top:10px} button:disabled{opacity:.5} .main{background:#7c5cff;border-color:#7c5cff}
+ .tab{margin:0 0 8px;background:none} .tab.on{background:#7c5cff;border-color:#7c5cff}
+ .chk{display:flex;gap:6px;align-items:center;margin:4px 0;opacity:1} .hint{font-size:12px;opacity:.7;margin:4px 0}
+ #status{margin-top:10px;font-size:12px;opacity:.9} textarea{height:60px;font-size:11px;margin-top:8px}
+</style></head><body>
+<div class="row"><button class="tab on" data-pane="placePane">Place</button><button class="tab" data-pane="savePane">Save</button></div>
+
+<div id="placePane" class="pane">
+ <label for="building">Building</label><select id="building"></select>
+ <label for="where">Place at</label>
+ <select id="where"><option value="view">Centre of my view</option><option value="selection">Selected item</option><option value="origin">Scene top-left (0,0)</option></select>
+ <label class="chk"><input id="snap" type="checkbox" checked> Snap to grid</label>
+ <label for="rotate">Rotate</label>
+ <select id="rotate"><option value="0">0°</option><option value="90">90°</option><option value="180">180°</option><option value="270">270°</option></select>
+ <div class="row"><button id="place" class="main">Place building</button><button id="remove">Remove building</button></div>
+ <div class="hint">Remove takes away the building you have selected (or the last one placed).</div>
+ <div class="row"><button id="delLocal">Delete from browser</button><button id="importBtn">Import file</button></div>
+ <input id="importFile" type="file" accept=".json,application/json" hidden>
+</div>
+
+<div id="savePane" class="pane" hidden>
+ <div class="hint">Select the interior's map image (plus anything else you want), then save. Walls and props lying on the map are picked up automatically.</div>
+ <label for="name">Name</label><input id="name" type="text" placeholder="e.g. Tavern ground floor">
+ <label class="chk"><input id="optWalls" type="checkbox" checked> Smoke &amp; Spectres walls and doors</label>
+ <label class="chk"><input id="optProps" type="checkbox" checked> Props, drawings, labels, notes</label>
+ <label class="chk"><input id="optTokens" type="checkbox"> Characters / tokens</label>
+ <div class="row"><button id="saveLocal" class="main">Save in this browser</button><button id="download">Download file</button></div>
+ <textarea id="json" readonly placeholder="Building file text appears here after Download"></textarea>
+ <button id="copy">Copy text</button>
+</div>
+<div id="status"></div>
+<script src="app.js"></script>
+</body></html>

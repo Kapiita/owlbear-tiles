@@ -1,5 +1,7 @@
 # Owlbear Tile Placer
 
+> This repo also holds a second, separate extension, **Interior Placer**, for saving and re-placing building interiors with Smoke & Spectres walls. See [interior-extension/README.md](interior-extension/README.md).
+
 Places map tiles (like Shono's 2x2 set) in an Owlbear Rodeo 2.0 scene at the right scale: each tile becomes
 `tileMetres x tileMetres` grid squares (165x165 for Shono), assuming 1 square = 1 metre.
 

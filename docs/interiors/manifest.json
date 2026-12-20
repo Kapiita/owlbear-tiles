@@ -1,0 +1,13 @@
+{
+  "name": "Interior Placer",
+  "version": "1.0.0",
+  "manifest_version": 1,
+  "description": "Saves building interiors (map image, Smoke & Spectres walls, props) and places them again in one click.",
+  "action": {
+    "title": "Interior Placer",
+    "icon": "https://kapiita.github.io/owlbear-tiles/interiors/icon.svg",
+    "popover": "https://kapiita.github.io/owlbear-tiles/interiors/index.html",
+    "height": 460,
+    "width": 340
+  }
+}
