@@ -1,5 +1,5 @@
 import OBR, { isImage } from "@owlbear-rodeo/sdk";
-import { KEY, EDIT_KEY, TOOL, FORMAT, FORMAT_1, base, readLocal, writeLocal, loadHosted, getBuilding, buildItems, addInBatches } from "./core.js";
+import { KEY, EDIT_KEY, TOOL, MODE, FORMAT, FORMAT_1, base, readLocal, writeLocal, loadHosted, getBuilding, buildItems, addInBatches } from "./core.js";
 
 // Interior Placer popover: Place (pick a building, then place it with the mouse tool),
 // Edit (open a hosted map, set its scale, draw Smoke & Spectres walls) and Save.
@@ -161,6 +161,7 @@ async function placeWithMouse() {
   try {
     await OBR.tool.setMetadata(TOOL, { building: value, snap: $("snap").checked });
     await OBR.tool.activateTool(TOOL);
+    await OBR.tool.activateMode(TOOL, MODE);
     await OBR.action.close();
   } catch (e) { setStatus("Error: " + (e?.message || e)); }
 }
