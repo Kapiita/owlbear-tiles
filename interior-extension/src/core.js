@@ -8,6 +8,11 @@ export const FORMAT_1 = "interior-placer/1";
 export const FORMAT = "interior-placer/2";
 const LOCAL = "interiorPlacer.buildings"; // localStorage key for the browser library
 
+// the building and snap setting chosen in the popover; shared with the background page (same origin)
+const LAST = "interiorPlacer.last";
+export const setLast = (building, snap) => localStorage.setItem(LAST, JSON.stringify({ building, snap }));
+export const getLast = () => { try { return JSON.parse(localStorage.getItem(LAST)) || {}; } catch { return {}; } };
+
 export const base = new URL("./", location.href);
 
 export const readLocal = () => { try { return JSON.parse(localStorage.getItem(LOCAL)) || {}; } catch { return {}; } };
