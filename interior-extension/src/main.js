@@ -1,33 +1,22 @@
 import OBR, { isImage } from "@owlbear-rodeo/sdk";
+import { KEY, EDIT_KEY, TOOL, FORMAT, FORMAT_1, base, readLocal, writeLocal, loadHosted, getBuilding, buildItems, addInBatches } from "./core.js";
 
-// Interior Placer: saves a building interior (map image + Smoke & Spectres walls + props)
-// and places it again in one click. Items are copied as-is, including all their metadata,
-// so the Smoke & Spectres flags (com.battle-system.smoke/...) travel with the walls.
+// Interior Placer popover: Place (pick a building, then place it with the mouse tool),
+// Edit (open a hosted map, set its scale, draw Smoke & Spectres walls) and Save.
+// Items are copied as-is, including all metadata, so the Smoke & Spectres flags
+// (com.battle-system.smoke/...) travel with the walls.
 
-const KEY = "com.interiorplacer/placed"; // our marker on placed items: { building, instance }
-const SMOKE = "com.battle-system.smoke"; // prefix of Smoke & Spectres metadata keys
-const TILE_KEY = "com.tileplacer/tile"; // Tile Placer tiles are never part of a building
-const LOCAL = "interiorPlacer.buildings"; // localStorage key for the browser library
-const FORMAT = "interior-placer/1";
+const SMOKE = "com.battle-system.smoke";
+const TILE_KEY = "com.tileplacer/tile";
 const SKIP_LAYERS = new Set(["GRID", "RULER", "FOG", "CONTROL", "POPOVER", "POST_PROCESS"]);
 const STRIP = ["id", "lastModified", "lastModifiedUserId", "createdUserId"];
-const BATCH = 50;
 
 const $ = (id) => document.getElementById(id);
-const base = new URL("./", location.href);
 const setStatus = (s) => ($("status").textContent = s);
-let hosted = []; // [{slug, name}]
+let hosted = [];
 let lastExport = null;
 
 // ---------- library ----------
-const readLocal = () => { try { return JSON.parse(localStorage.getItem(LOCAL)) || {}; } catch { return {}; } };
-const writeLocal = (lib) => localStorage.setItem(LOCAL, JSON.stringify(lib));
-
-async function loadHosted() {
-  try { hosted = (await (await fetch(new URL("buildings/index.json", base), { cache: "no-cache" })).json()).buildings || []; }
-  catch { hosted = []; }
-}
-
 function fillList() {
   const sel = $("building"), keep = sel.value;
   sel.innerHTML = "";
@@ -38,35 +27,24 @@ function fillList() {
   for (const b of hosted) g2.appendChild(new Option(b.name, "hosted:" + b.slug));
   if (g1.children.length) sel.appendChild(g1);
   if (g2.children.length) sel.appendChild(g2);
-  if (!sel.options.length) sel.appendChild(new Option("(no buildings saved yet)", ""));
+  if (!sel.options.length) sel.appendChild(new Option("(no buildings yet)", ""));
   if ([...sel.options].some((o) => o.value === keep)) sel.value = keep;
   $("delLocal").disabled = !sel.value.startsWith("local:");
-}
-
-async function getBuilding(value) {
-  if (value.startsWith("local:")) return { data: readLocal()[value.slice(6)], folder: null };
-  const slug = value.slice(7);
-  const folder = new URL(`buildings/${slug}/`, base);
-  const data = await (await fetch(new URL("building.json", folder), { cache: "no-cache" })).json();
-  return { data, folder };
+  const ed = $("editBuilding");
+  ed.innerHTML = "";
+  for (const b of hosted) ed.appendChild(new Option(b.name, b.slug));
+  if (!hosted.length) ed.appendChild(new Option("(no hosted maps yet, run prep_interior.py)", ""));
 }
 
 // ---------- geometry ----------
-const rot = (p, deg) => {
-  const r = (deg * Math.PI) / 180, c = Math.cos(r), s = Math.sin(r);
-  const r6 = (v) => Math.round(v * 1e6) / 1e6;
-  return { x: r6(p.x * c - p.y * s), y: r6(p.x * s + p.y * c) };
-};
-const tf = (p, deg, k) => rot({ x: p.x * k, y: p.y * k }, deg);
-const inBox = (p, b, pad) => p.x >= b.min.x - pad && p.x <= b.max.x + pad && p.y >= b.min.y - pad && p.y <= b.max.y + pad;
 const isSmoke = (item) => Object.keys(item.metadata || {}).some((k) => k.startsWith(SMOKE));
-
 function worldPoints(item) {
   const p = item.position;
   if (Array.isArray(item.points)) return item.points.map((q) => ({ x: p.x + q.x * item.scale.x, y: p.y + q.y * item.scale.y }));
   if (item.startPosition) return [item.startPosition, item.endPosition].map((q) => ({ x: p.x + q.x, y: p.y + q.y }));
   return [p];
 }
+const inBox = (p, b, pad) => p.x >= b.min.x - pad && p.x <= b.max.x + pad && p.y >= b.min.y - pad && p.y <= b.max.y + pad;
 function inside(item, box, pad) {
   const pts = worldPoints(item);
   return pts.filter((q) => inBox(q, box, pad)).length * 2 >= pts.length;
@@ -75,13 +53,13 @@ function inside(item, box, pad) {
 // ---------- save ----------
 async function collect() {
   const selIds = (await OBR.player.getSelection()) || [];
-  if (!selIds.length) throw new Error("Select the interior's map image first.");
-  const selected = await OBR.scene.items.getItems(selIds);
-  const images = selected.filter(isImage);
-  if (!images.length) throw new Error("The selection has no image. Select the interior's map image.");
+  const selected = selIds.length ? await OBR.scene.items.getItems(selIds) : [];
   const size = (i) => (i.image.width / i.grid.dpi) * (i.image.height / i.grid.dpi) * Math.abs(i.scale.x * i.scale.y);
-  const anchor = images.filter((i) => i.layer === "MAP").sort((a, b) => size(b) - size(a))[0]
-    || images.sort((a, b) => size(b) - size(a))[0];
+  const images = selected.filter(isImage);
+  let anchor = images.filter((i) => i.layer === "MAP").sort((a, b) => size(b) - size(a))[0] || images.sort((a, b) => size(b) - size(a))[0];
+  const edit = !anchor ? (await OBR.scene.items.getItems((i) => i.metadata?.[EDIT_KEY]))[0] : anchor.metadata?.[EDIT_KEY] ? anchor : null;
+  if (!anchor && edit) anchor = edit;
+  if (!anchor) throw new Error("Select the interior's map image first (or open a map on the Edit tab).");
 
   const dpi = await OBR.scene.grid.getDpi();
   const box = await OBR.scene.items.getItemBounds([anchor.id]);
@@ -96,29 +74,39 @@ async function collect() {
     if (selSet.has(i.id)) return true;
     if (!inside(i, box, pad)) return false;
     const kind = isSmoke(i) ? "walls" : i.layer === "CHARACTER" ? "tokens" : "props";
-    if (kind !== "walls" && i.layer === "POINTER") return false; // pointers, cursors and other temporary things
+    if (kind !== "walls" && i.layer === "POINTER") return false;
     if (!want[kind]) return false;
     counts[kind]++;
     return true;
   });
-  return { anchor, picked, counts, dpi };
+  return { anchor, hostedEdit: anchor.metadata?.[EDIT_KEY], picked, counts, dpi };
 }
 
-function serialize(name, { anchor, picked, dpi }) {
+function serialize(name, { anchor, hostedEdit, picked, dpi }) {
   const ids = new Set(picked.map((i) => i.id));
   const ordered = [...picked].sort((a, b) => (a.layer === b.layer ? a.zIndex - b.zIndex : 0));
-  const items = ordered.map((i) => {
+  const items = ordered.filter((i) => !(hostedEdit && i.id === anchor.id)).map((i) => {
     const o = JSON.parse(JSON.stringify(i));
     for (const k of STRIP) delete o[k];
     o.ref = i.id;
     if (o.attachedTo && !ids.has(o.attachedTo)) delete o.attachedTo;
     if (o.metadata) delete o.metadata[KEY];
     o.position = { x: i.position.x - anchor.position.x, y: i.position.y - anchor.position.y };
-    if (i.id === anchor.id) o.file = "map.png"; // used only when the building is hosted on GitHub
     delete o.zIndex;
     return o;
   });
-  return { format: FORMAT, name, savedAt: new Date().toISOString(), sourceDpi: dpi, anchorRef: anchor.id, items };
+  if (hostedEdit) {
+    if (anchor.rotation % 360) throw new Error("The map is rotated. Set its rotation back to 0 before saving.");
+    const file = decodeURIComponent(new URL(anchor.image.url).pathname.split("/").pop());
+    return {
+      format: FORMAT, name, slug: hostedEdit.slug, savedAt: new Date().toISOString(), sourceDpi: dpi,
+      map: { file, width: anchor.image.width, height: anchor.image.height, mime: anchor.image.mime, dpi: anchor.grid.dpi / anchor.scale.x },
+      items,
+    };
+  }
+  const first = items.find((o) => o.ref === anchor.id);
+  if (first) first.file = "map.png"; // version 1: used only when hosted next to building.json
+  return { format: FORMAT_1, name, savedAt: new Date().toISOString(), sourceDpi: dpi, anchorRef: anchor.id, items };
 }
 
 async function buildExport() {
@@ -126,9 +114,8 @@ async function buildExport() {
   if (!name) throw new Error("Give the building a name.");
   const c = await collect();
   lastExport = serialize(name, c);
-  const others = c.picked.length - 1;
-  return `"${name}": map image, ${c.counts.walls} Smoke & Spectres walls, ${c.counts.props} props/other, ${c.counts.tokens} tokens` +
-    (others > c.counts.walls + c.counts.props + c.counts.tokens ? ` (+${others - c.counts.walls - c.counts.props - c.counts.tokens} selected)` : "") + ".";
+  const { walls, props, tokens } = c.counts;
+  return `"${name}": map image, ${walls} Smoke & Spectres walls, ${props} props/other, ${tokens} tokens.`;
 }
 
 async function saveLocal() {
@@ -152,93 +139,30 @@ async function download() {
     a.download = "building.json";
     document.body.appendChild(a); a.click(); a.remove();
     $("json").value = text;
-    setStatus("Downloaded building.json for " + summary + " If nothing downloaded, copy the text box below.");
+    const where = lastExport.slug ? `docs/interiors/buildings/${lastExport.slug}/` : "its folder";
+    setStatus(`Downloaded building.json for ${summary} Put it in ${where} and commit. If nothing downloaded, copy the text box below.`);
   } catch (e) { setStatus("Error: " + (e?.message || e)); }
 }
 
 async function importFile(file) {
   try {
     const data = JSON.parse(await file.text());
-    if (data.format !== FORMAT || !Array.isArray(data.items)) throw new Error("Not an Interior Placer building file.");
+    if (![FORMAT, FORMAT_1].includes(data.format) || !Array.isArray(data.items)) throw new Error("Not an Interior Placer building file.");
     const lib = readLocal(); lib[data.name] = data; writeLocal(lib);
     fillList(); $("building").value = "local:" + data.name;
     setStatus(`Imported "${data.name}" into this browser.`);
   } catch (e) { setStatus("Error: " + (e?.message || e)); }
 }
 
-// ---------- place ----------
-const naturalSize = (url) => new Promise((res) => {
-  const img = new Image();
-  img.onload = () => res({ w: img.naturalWidth, h: img.naturalHeight });
-  img.onerror = () => res(null);
-  img.src = url;
-});
-
-async function target() {
-  const dpi = await OBR.scene.grid.getDpi();
-  let p = { x: 0, y: 0 };
-  if ($("where").value === "view") {
-    const vp = await OBR.viewport.getPosition(), sc = await OBR.viewport.getScale();
-    const w = await OBR.viewport.getWidth(), h = await OBR.viewport.getHeight();
-    p = { x: (w / 2 - vp.x) / sc, y: (h / 2 - vp.y) / sc };
-  } else if ($("where").value === "selection") {
-    const sel = (await OBR.player.getSelection()) || [];
-    if (!sel.length) throw new Error("Select an item to place the building on, or pick another 'Place at'.");
-    p = (await OBR.scene.items.getItems(sel))[0].position;
-  }
-  if ($("snap").checked) p = await OBR.scene.grid.snapPosition(p, 1, true, false);
-  return { p, dpi };
-}
-
-async function place() {
+// ---------- place with the mouse tool ----------
+async function placeWithMouse() {
   const value = $("building").value;
   if (!value) return setStatus("No building selected.");
-  $("place").disabled = true;
   try {
-    const { data, folder } = await getBuilding(value);
-    const deg = +$("rotate").value;
-    const { p: T, dpi } = await target();
-    const k = dpi / (data.sourceDpi || dpi);
-    const instance = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-    const newId = new Map(data.items.map((i) => [i.ref, crypto.randomUUID()]));
-    const z = Date.now();
-    const out = [];
-    for (const [n, src] of data.items.entries()) {
-      const o = JSON.parse(JSON.stringify(src));
-      const { ref, file } = o; delete o.ref; delete o.file;
-      o.id = newId.get(ref);
-      o.zIndex = z + n;
-      if (o.attachedTo) o.attachedTo = newId.get(o.attachedTo);
-      if (!o.attachedTo) delete o.attachedTo;
-      const off = tf(o.position, deg, k);
-      o.position = { x: T.x + off.x, y: T.y + off.y };
-      if (Array.isArray(o.points)) o.points = o.points.map((q) => tf(q, deg, k));
-      else if (o.startPosition) { o.startPosition = tf(o.startPosition, deg, k); o.endPosition = tf(o.endPosition, deg, k); }
-      else {
-        o.rotation = ((o.rotation || 0) + deg) % 360;
-        if (o.type === "SHAPE") { o.width *= k; o.height *= k; }
-        else if (o.type !== "IMAGE" && k !== 1) o.scale = { x: o.scale.x * k, y: o.scale.y * k };
-      }
-      if (folder && file && o.type === "IMAGE") {
-        const url = new URL(file, folder).href;
-        const nat = await naturalSize(url);
-        if (!nat) throw new Error(`Could not load ${url}. Did you upload ${file} next to building.json?`);
-        const f = nat.w / o.image.width; // hosted PNG may be a different resolution: keep the same size on the grid
-        o.grid = { ...o.grid, dpi: o.grid.dpi * f, offset: { x: o.grid.offset.x * f, y: o.grid.offset.y * f } };
-        o.image = { ...o.image, url, width: nat.w, height: nat.h, mime: file.endsWith(".png") ? "image/png" : o.image.mime };
-      }
-      o.metadata = { ...(o.metadata || {}), [KEY]: { building: data.name, instance } };
-      out.push(o);
-    }
-    // parents first so attachments find them
-    out.sort((a, b) => (a.attachedTo ? 1 : 0) - (b.attachedTo ? 1 : 0));
-    for (let i = 0; i < out.length; i += BATCH) {
-      await OBR.scene.items.addItems(out.slice(i, i + BATCH));
-      setStatus(`Placed ${Math.min(i + BATCH, out.length)} / ${out.length}`);
-    }
-    setStatus(`Placed "${data.name}" (${out.length} items).`);
+    await OBR.tool.setMetadata(TOOL, { building: value, snap: $("snap").checked });
+    await OBR.tool.activateTool(TOOL);
+    await OBR.action.close();
   } catch (e) { setStatus("Error: " + (e?.message || e)); }
-  $("place").disabled = false;
 }
 
 async function removeInstance() {
@@ -264,21 +188,67 @@ function deleteLocal() {
   setStatus(`Deleted "${name}".`);
 }
 
+// ---------- edit ----------
+const editAnchor = async () => (await OBR.scene.items.getItems((i) => i.metadata?.[EDIT_KEY]))[0];
+
+async function showEdit() {
+  const a = await editAnchor();
+  if (!a) { $("editInfo").textContent = "No map open for editing in this scene."; return; }
+  const sq = (a.image.width / a.grid.dpi) * a.scale.x;
+  $("squares").value = +sq.toFixed(2);
+  $("editInfo").textContent = `Editing "${a.name}": ${sq.toFixed(1)} x ${(a.image.height / a.grid.dpi * a.scale.y).toFixed(1)} squares.`;
+}
+
+async function openForEdit() {
+  const slug = $("editBuilding").value;
+  if (!slug) return setStatus("No hosted map selected.");
+  try {
+    if (await editAnchor()) return setStatus("A map is already open for editing. Remove it first (Place tab > Remove building).");
+    const { data, folder } = await getBuilding("hosted:" + slug);
+    const dpi = await OBR.scene.grid.getDpi();
+    const vp = await OBR.viewport.getPosition(), sc = await OBR.viewport.getScale();
+    const w = await OBR.viewport.getWidth(), h = await OBR.viewport.getHeight();
+    let T = { x: (w / 2 - vp.x) / sc, y: (h / 2 - vp.y) / sc };
+    T = await OBR.scene.grid.snapPosition(T, 1, true, false);
+    const instance = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+    const { items } = await buildItems(data, folder, T, 0, dpi, instance, slug);
+    await addInBatches(OBR, items);
+    $("name").value = data.name;
+    await showEdit();
+    setStatus(`Opened "${data.name}" (${items.length} items). Set the scale first, then draw walls with Smoke & Spectres, then use the Save tab.`);
+  } catch (e) { setStatus("Error: " + (e?.message || e)); }
+}
+
+async function applyScale() {
+  try {
+    const a = await editAnchor();
+    if (!a) return setStatus("Open a map for editing first.");
+    const sq = +$("squares").value;
+    if (!(sq > 0)) return setStatus("Type how many squares wide the map is.");
+    await OBR.scene.items.updateItems([a.id], (d) => { d[0].grid.dpi = (a.image.width * a.scale.x) / sq; });
+    await showEdit();
+    setStatus("Scale updated. Walls and props you already placed do not move with it, so set the scale before drawing them.");
+  } catch (e) { setStatus("Error: " + (e?.message || e)); }
+}
+
 function tabs() {
   for (const b of document.querySelectorAll(".tab")) b.onclick = () => {
     for (const x of document.querySelectorAll(".tab")) x.classList.toggle("on", x === b);
     for (const x of document.querySelectorAll(".pane")) x.hidden = x.id !== b.dataset.pane;
+    if (b.dataset.pane === "editPane") showEdit();
   };
 }
 
 OBR.onReady(async () => {
   tabs();
-  $("place").onclick = place;
+  $("place").onclick = placeWithMouse;
   $("remove").onclick = removeInstance;
   $("delLocal").onclick = deleteLocal;
   $("building").onchange = fillList;
   $("saveLocal").onclick = saveLocal;
   $("download").onclick = download;
+  $("openEdit").onclick = openForEdit;
+  $("applyScale").onclick = applyScale;
   $("importBtn").onclick = () => $("importFile").click();
   $("importFile").onchange = (e) => e.target.files[0] && importFile(e.target.files[0]);
   $("copy").onclick = async () => {
@@ -286,7 +256,7 @@ OBR.onReady(async () => {
     try { await navigator.clipboard.writeText($("json").value); setStatus("Copied."); }
     catch { document.execCommand("copy"); setStatus("Copied (if your browser allowed it)."); }
   };
-  if (!(await OBR.player.getRole() === "GM")) setStatus("Note: only the GM can see Smoke & Spectres walls; saving works best as GM.");
-  await loadHosted();
+  if ((await OBR.player.getRole()) !== "GM") setStatus("Note: only the GM can see Smoke & Spectres walls; use this as GM.");
+  hosted = await loadHosted();
   fillList();
 });

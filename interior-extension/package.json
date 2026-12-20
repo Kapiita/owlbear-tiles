@@ -2,7 +2,7 @@
   "name": "owlbear-interior-placer",
   "private": true,
   "version": "1.0.0",
-  "scripts": { "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=../docs/interiors/app.js" },
+  "scripts": { "build": "esbuild src/main.js --bundle --minify --format=iife --outfile=../docs/interiors/app.js && esbuild src/background.js --bundle --minify --format=iife --outfile=../docs/interiors/bg.js" },
   "dependencies": { "@owlbear-rodeo/sdk": "3.1.0" },
   "devDependencies": { "esbuild": "^0.24.0" }
 }

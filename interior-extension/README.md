@@ -1,48 +1,41 @@
 # Interior Placer (Owlbear Rodeo extension)
 
-Saves a building interior and places it again in one click, aligned. A saved building holds:
-- the interior map image,
-- the Smoke & Spectres obstruction lines, doors and windows lying on it,
-- any other items on it (props, drawings, labels, notes; tokens if you tick the box).
+Places building interiors quickly: the map image (hosted on GitHub like the tiles), the Smoke & Spectres walls/doors
+on it, and props. Separate from the Tile Placer (own manifest, own icon).
 
-Separate from the Tile Placer: it has its own manifest and its own toolbar icon.
+Install: Owlbear > Profile > Extensions > Add custom extension > `https://kapiita.github.io/owlbear-tiles/interiors/manifest.json`
+(Pages on `main` `/docs`, same as the Tile Placer).
 
-## Install
-Pages must be on (Settings > Pages > Deploy from a branch > `main` > `/docs`, same as the Tile Placer).
-Owlbear: Profile > **Extensions** > **Add custom extension** > `https://kapiita.github.io/owlbear-tiles/interiors/manifest.json`
+## 1. Add a map to GitHub (like prep_tiles.py)
+```
+pip install pillow
+cd prep
+python prep_interior.py "D:/maps/Samurai building.png" --name "Samurai building"
+```
+Shrinks to at most 4000 px, writes `docs/interiors/buildings/<slug>/map.png` + a starter `building.json` and updates `buildings/index.json`.
+`--dpi` (pixels per grid square, default 150) is only a first guess; fix the scale in Owlbear. Commit and push.
+Samurai building is already added.
 
-## Save a building
-1. Put the interior map in a scene, draw its walls with Smoke & Spectres, add props.
-2. Open Interior Placer > **Save**. Select the map image (click it; unlock it first if it is locked).
-3. Type a name, then **Save in this browser** (quick, private to this browser) or **Download file** (to host on GitHub).
+## 2. Edit a map in Owlbear (scale + Smoke & Spectres walls)
+**Edit** tab > pick the hosted map > **Open for editing**. It appears in your scene, locked on the map layer.
+1. Type how many squares wide it is > **Apply scale** (do this before drawing walls; walls do not follow later scale changes).
+2. Draw the walls/doors with Smoke & Spectres, add props.
+3. **Save** tab: the open map is saved automatically (name filled in). **Download file** gives `building.json`: replace the one in
+   `docs/interiors/buildings/<slug>/` with it and commit. (**Save in this browser** keeps a private copy; use it for quick tests.)
 
-Everything whose position lies on the map image (half a square of slack around the edge) is saved. Items you
-select are always saved, even outside the map. Tile Placer tiles, fog, rulers and the grid are never saved.
+## 3. Place a building
+**Place** tab > pick the building > **Place with mouse**. A dimmed preview follows the mouse (snapped to the grid);
+click to place; **Q / E** turn 5 degrees (hold Shift: 1 degree); **Esc** cancels. **Remove building** deletes the selected (or last placed) one.
+The mouse-wheel is not available to extensions, hence Q/E.
 
-## Place a building
-**Place** tab > pick the building > Place at (centre of view / on a selected item / 0,0) > optional rotation > **Place building**.
-The map image is placed where you chose, and every wall and prop keeps its position relative to it.
-**Remove building** removes the building you have selected, or the last one placed.
+Extra: **Import file** loads a downloaded `building.json` into this browser. Maps not hosted on GitHub still work: select the map image on the
+Save tab and save it in the browser (file format 1).
 
-## Host a building on GitHub (so it works in any browser)
-1. **Download file** gives `building.json`.
-2. Make a folder `docs/interiors/buildings/<slug>/` (e.g. `tavern-ground`), put `building.json` in it, and the
-   map image as `map.png` (the same picture you used in Owlbear; a different resolution is fine, it is rescaled).
-3. Add it to `docs/interiors/buildings/index.json`:
-   `{ "buildings": [ { "slug": "tavern-ground", "name": "Tavern ground floor" } ] }`
-4. Commit and push. It shows under "Hosted on GitHub".
+## Smoke & Spectres, and risks
+S&S has no public API or file format. Its walls are ordinary Owlbear `CURVE` items with `com.battle-system.smoke/...` metadata.
+Walls are copied exactly (metadata untouched), with new ids and positions. If S&S changes its storage, old buildings may stop
+blocking vision; re-save them. Save and edit as GM. Tiles/maps are public on GitHub: check the licence.
+Not tested inside real Owlbear: the tool preview, `background_url` in the manifest and the S&S behaviour.
 
-Props in a hosted building still point at the image addresses Owlbear gave them (only the map is swapped for `map.png`).
-
-## How the Smoke & Spectres part works, and its risks
-Smoke & Spectres has no public API and no published file format. From what other extension authors have read off
-its items, a wall is an ordinary Owlbear `CURVE` item (invisible, locked, on the pointer layer) carrying metadata keys
-starting with `com.battle-system.smoke/` (for example `isVisionLine`, `blocking`, `doubleSided`, `isWindow`, door flags).
-Interior Placer does not interpret those keys: it copies each wall exactly, metadata included, with a new id and a new position.
-- If Smoke & Spectres changes how it stores walls, buildings saved before the change may stop blocking vision. Re-save them after redrawing.
-- Smoke & Spectres may need a moment, or the scene reloaded, to notice walls added by another extension.
-- Walls are hidden from players, so save as GM.
-- Rotation turns wall points with the map; scaling only happens if the scene's grid dpi differs from the saved one.
-
-## Rebuild (only after editing `src/main.js`)
-`npm install && npm run build` (writes `../docs/interiors/app.js`).
+## Rebuild after editing `src/`
+`cd interior-extension && npm install && npm run build` (writes `docs/interiors/app.js` and `bg.js`).
