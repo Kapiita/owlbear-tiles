@@ -1,5 +1,5 @@
 import OBR, { buildShape } from "@owlbear-rodeo/sdk";
-import { TOOL, MODE, KEY, getBuilding, buildItems, mapGeometry, rot, addInBatches, getLast } from "./core.js";
+import { TOOL, MODE, KEY, getBuilding, buildItems, mapGeometry, rot, addInBatches, getLast, errText } from "./core.js";
 
 // Runs all the time (background page). Provides the toolbar tool that shows a dimmed preview of the
 // chosen building on the mouse and places it on click. Keys: Q/E turn 5 degrees (Shift: 1), Esc cancels.
@@ -42,7 +42,7 @@ async function start(ctx) {
     OBR.notification.show("Move the mouse and click to place. Q/E turns, Esc cancels.", "DEFAULT");
   } catch (e) {
     st = null;
-    await OBR.notification.show("Interior Placer: " + (e?.message || e), "ERROR");
+    await OBR.notification.show("Interior Placer: " + errText(e), "ERROR");
     leave();
   }
 }
@@ -80,10 +80,10 @@ async function placeNow() {
   try {
     const { items, anchorId } = await buildItems(s.data, s.folder, s.T, s.deg, s.dpi, s.instance);
     await addInBatches(OBR, items);
-    await OBR.player.select([anchorId]);
-    await OBR.notification.show(`Placed "${s.data.name}" (${items.length} items).`, "SUCCESS");
+    OBR.notification.show(`Placed "${s.data.name}" (${items.length} items).`, "SUCCESS");
+    try { await OBR.player.select([anchorId]); } catch {}
     await leave();
-  } catch (e) { OBR.notification.show("Interior Placer: " + (e?.message || e), "ERROR"); }
+  } catch (e) { OBR.notification.show("Interior Placer (placing): " + errText(e), "ERROR"); }
   busy = false;
 }
 
@@ -100,11 +100,13 @@ OBR.onReady(async () => {
     onToolClick: async (ctx, e) => { if (st) { st.pointer = e.pointerPosition; await refresh(); await placeNow(); } return false; },
     onKeyDown: (ctx, e) => {
       if (!st) return;
-      if (e.code === "Escape") return leave();
+      if (e.code === "Escape" || e.key === "Escape") return leave();
+      const k = (e.key || "").toLowerCase();
+      const left = e.code === "KeyQ" || k === "q" || k === "[" || k === "," || e.code === "ArrowLeft";
+      const right = e.code === "KeyE" || k === "e" || k === "]" || k === "." || e.code === "ArrowRight";
+      if (!left && !right) return;
       const step = e.shiftKey ? 1 : 5;
-      if (e.code === "KeyQ") st.deg = (st.deg - step + 360) % 360;
-      else if (e.code === "KeyE") st.deg = (st.deg + step) % 360;
-      else return;
+      st.deg = (st.deg + (right ? step : -step) + 360) % 360;
       refresh();
     },
   });

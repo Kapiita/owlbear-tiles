@@ -1,5 +1,5 @@
 import OBR, { isImage } from "@owlbear-rodeo/sdk";
-import { KEY, EDIT_KEY, TOOL, MODE, setLast, FORMAT, FORMAT_1, base, readLocal, writeLocal, loadHosted, getBuilding, buildItems, addInBatches } from "./core.js";
+import { KEY, EDIT_KEY, TOOL, MODE, setLast, FORMAT, FORMAT_1, base, errText, readLocal, writeLocal, loadHosted, getBuilding, buildItems, addInBatches } from "./core.js";
 
 // Interior Placer popover: Place (pick a building, then place it with the mouse tool),
 // Edit (open a hosted map, set its scale, draw Smoke & Spectres walls) and Save.
@@ -127,7 +127,7 @@ async function saveLocal() {
     writeLocal(lib);
     fillList();
     setStatus("Saved in this browser: " + summary);
-  } catch (e) { setStatus("Error: " + (e?.message || e)); }
+  } catch (e) { setStatus("Error: " + errText(e)); }
 }
 
 async function download() {
@@ -141,7 +141,7 @@ async function download() {
     $("json").value = text;
     const where = lastExport.slug ? `docs/interiors/buildings/${lastExport.slug}/` : "its folder";
     setStatus(`Downloaded building.json for ${summary} Put it in ${where} and commit. If nothing downloaded, copy the text box below.`);
-  } catch (e) { setStatus("Error: " + (e?.message || e)); }
+  } catch (e) { setStatus("Error: " + errText(e)); }
 }
 
 async function importFile(file) {
@@ -151,7 +151,7 @@ async function importFile(file) {
     const lib = readLocal(); lib[data.name] = data; writeLocal(lib);
     fillList(); $("building").value = "local:" + data.name;
     setStatus(`Imported "${data.name}" into this browser.`);
-  } catch (e) { setStatus("Error: " + (e?.message || e)); }
+  } catch (e) { setStatus("Error: " + errText(e)); }
 }
 
 // ---------- place with the mouse tool ----------
@@ -164,7 +164,7 @@ async function placeWithMouse() {
     await OBR.tool.activateTool(TOOL);
     await OBR.tool.activateMode(TOOL, MODE);
     await OBR.action.close();
-  } catch (e) { setStatus("Error: " + (e?.message || e)); }
+  } catch (e) { setStatus("Error: " + errText(e)); }
 }
 
 async function removeInstance() {
@@ -178,7 +178,7 @@ async function removeInstance() {
     if (!confirm(`Remove "${placed.find((i) => i.metadata[KEY].instance === inst).metadata[KEY].building}" (${ids.length} items)?`)) return;
     for (let i = 0; i < ids.length; i += 100) await OBR.scene.items.deleteItems(ids.slice(i, i + 100));
     setStatus(`Removed ${ids.length} items.`);
-  } catch (e) { setStatus("Error: " + (e?.message || e)); }
+  } catch (e) { setStatus("Error: " + errText(e)); }
 }
 
 function deleteLocal() {
@@ -218,7 +218,7 @@ async function openForEdit() {
     $("name").value = data.name;
     await showEdit();
     setStatus(`Opened "${data.name}" (${items.length} items). Set the scale first, then draw walls with Smoke & Spectres, then use the Save tab.`);
-  } catch (e) { setStatus("Error: " + (e?.message || e)); }
+  } catch (e) { setStatus("Error: " + errText(e)); }
 }
 
 async function applyScale() {
@@ -230,7 +230,7 @@ async function applyScale() {
     await OBR.scene.items.updateItems([a.id], (d) => { d[0].grid.dpi = (a.image.width * a.scale.x) / sq; });
     await showEdit();
     setStatus("Scale updated. Walls and props you already placed do not move with it, so set the scale before drawing them.");
-  } catch (e) { setStatus("Error: " + (e?.message || e)); }
+  } catch (e) { setStatus("Error: " + errText(e)); }
 }
 
 function tabs() {
