@@ -115,7 +115,8 @@ async function buildExport() {
   const c = await collect();
   lastExport = serialize(name, c);
   const { walls, props, tokens } = c.counts;
-  return `"${name}": map image, ${walls} Smoke & Spectres walls, ${props} props/other, ${tokens} tokens.`;
+  const wallTypes = [...new Set(c.picked.filter(isSmoke).map((i) => i.type))].join(", ");
+  return `"${name}": map image, ${walls} Smoke & Spectres items${wallTypes ? " (" + wallTypes + ")" : ""}, ${props} props/other, ${tokens} tokens.`;
 }
 
 async function saveLocal() {
@@ -213,11 +214,11 @@ async function openForEdit() {
     let T = { x: (w / 2 - vp.x) / sc, y: (h / 2 - vp.y) / sc };
     T = await OBR.scene.grid.snapPosition(T, 1, true, false);
     const instance = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-    const { items } = await buildItems(data, folder, T, 0, dpi, instance, slug);
+    const { items, skipped } = await buildItems(data, folder, T, 0, dpi, instance, slug, OBR.player.id);
     await addInBatches(OBR, items);
     $("name").value = data.name;
     await showEdit();
-    setStatus(`Opened "${data.name}" (${items.length} items). Set the scale first, then draw walls with Smoke & Spectres, then use the Save tab.`);
+    setStatus(`Opened "${data.name}" (${items.length} items${skipped.length ? `, skipped ${skipped.length} of type ${[...new Set(skipped)].join("/")}` : ""}). Set the scale first, then draw walls with Smoke & Spectres, then use the Save tab.`);
   } catch (e) { setStatus("Error: " + errText(e)); }
 }
 

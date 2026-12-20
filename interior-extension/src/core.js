@@ -53,7 +53,8 @@ const naturalSize = (url) => new Promise((res) => {
 
 // Builds the items of a building, ready for addItems, with the map's anchor point at T and everything turned by deg.
 // Returns { items, anchorId }.
-export async function buildItems(data, folder, T, deg, sceneDpi, instance, edit) {
+const UNSUPPORTED = new Set(["WALL", "LIGHT"]); // Owlbear does not let extensions create these
+export async function buildItems(data, folder, T, deg, sceneDpi, instance, edit, userId) {
   const k = sceneDpi / (data.sourceDpi || sceneDpi);
   const mark = (o) => ({ ...(o.metadata || {}), [KEY]: { building: data.name, instance } });
   const newId = new Map((data.items || []).map((i) => [i.ref, crypto.randomUUID()]));
@@ -73,8 +74,12 @@ export async function buildItems(data, folder, T, deg, sceneDpi, instance, edit)
     out.push(a);
   }
 
+  const skipped = [];
   for (const [n, src] of (data.items || []).entries()) {
+    if (UNSUPPORTED.has(src.type)) { skipped.push(src.type); continue; }
     const o = JSON.parse(JSON.stringify(src));
+    // the save strips these, but Owlbear requires them on every item it is given
+    o.createdUserId = userId; o.lastModifiedUserId = userId; o.lastModified = new Date().toISOString();
     const { ref, file } = o; delete o.ref; delete o.file;
     o.id = newId.get(ref);
     if (ref === data.anchorRef) anchorId = o.id;
@@ -102,7 +107,7 @@ export async function buildItems(data, folder, T, deg, sceneDpi, instance, edit)
     out.push(o);
   }
   out.sort((a, b) => (a.attachedTo ? 1 : 0) - (b.attachedTo ? 1 : 0)); // parents first
-  return { items: out, anchorId };
+  return { items: out, anchorId, skipped };
 }
 
 // Size and position of the map image relative to its anchor point, in scene pixels (before turning).
