@@ -28,7 +28,7 @@ async function start(ctx) {
     const { data, folder } = await getBuilding(value);
     const dpi = await OBR.scene.grid.getDpi();
     const instance = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
-    const { items, anchorId } = await buildItems(data, folder, { x: 0, y: 0 }, 0, dpi, instance);
+    const { items, anchorId } = await buildItems(data, folder, { x: 0, y: 0 }, 0, dpi, instance, null, OBR.player.id);
     const anchor = items.find((i) => i.id === anchorId);
     if (!anchor) throw new Error("This building has no map image.");
     const geo = mapGeometry(anchor, dpi);
@@ -78,9 +78,9 @@ async function placeNow() {
   busy = true;
   const s = st;
   try {
-    const { items, anchorId } = await buildItems(s.data, s.folder, s.T, s.deg, s.dpi, s.instance);
+    const { items, anchorId, skipped } = await buildItems(s.data, s.folder, s.T, s.deg, s.dpi, s.instance, null, OBR.player.id);
     await addInBatches(OBR, items);
-    OBR.notification.show(`Placed "${s.data.name}" (${items.length} items).`, "SUCCESS");
+    OBR.notification.show(`Placed "${s.data.name}" (${items.length} items).` + (skipped.length ? ` Skipped ${skipped.length} that Owlbear does not allow extensions to create (${[...new Set(skipped)].join(", ")}).` : ""), skipped.length ? "WARNING" : "SUCCESS");
     try { await OBR.player.select([anchorId]); } catch {}
     await leave();
   } catch (e) { OBR.notification.show("Interior Placer (placing): " + errText(e), "ERROR"); }
