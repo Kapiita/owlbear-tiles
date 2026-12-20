@@ -100,11 +100,13 @@ OBR.onReady(async () => {
     onToolClick: async (ctx, e) => { if (st) { st.pointer = e.pointerPosition; await refresh(); await placeNow(); } return false; },
     onKeyDown: (ctx, e) => {
       if (!st) return;
-      if (e.code === "Escape") return leave();
+      if (e.code === "Escape" || e.key === "Escape") return leave();
+      const k = (e.key || "").toLowerCase();
+      const left = e.code === "KeyQ" || k === "q" || k === "[" || k === "," || e.code === "ArrowLeft";
+      const right = e.code === "KeyE" || k === "e" || k === "]" || k === "." || e.code === "ArrowRight";
+      if (!left && !right) return;
       const step = e.shiftKey ? 1 : 5;
-      if (e.code === "KeyQ") st.deg = (st.deg - step + 360) % 360;
-      else if (e.code === "KeyE") st.deg = (st.deg + step) % 360;
-      else return;
+      st.deg = (st.deg + (right ? step : -step) + 360) % 360;
       refresh();
     },
   });
